@@ -63,9 +63,12 @@ jobs:
 
           # --licenses 在无待接受许可时会因管道 broken pipe 返回非 0,故忽略其结果
           yes 2>/dev/null | sdkmanager --licenses > /dev/null 2>&1 || true
-          ARGS=("$PLATFORM" "$NDK")
-          [ -n "$BUILD_TOOLS" ] && ARGS+=("$BUILD_TOOLS")
-          sdkmanager "${ARGS[@]}"
+          # build-tools 仅为锦上添花：仓库列表偶尔列出远端已下架的版本（如 38.0.0），
+          # 安装失败不应阻断，缺失时由 AGP 自动下载
+          if [ -n "$BUILD_TOOLS" ]; then
+            sdkmanager "$BUILD_TOOLS" || echo "::warning::安装 $BUILD_TOOLS 失败，交由 AGP 处理"
+          fi
+          sdkmanager "$PLATFORM" "$NDK"
 
           test -d "$SDK_ROOT/platforms/${PLATFORM#platforms;}" \
             || { echo "::error::$PLATFORM 未安装"; exit 1; }
