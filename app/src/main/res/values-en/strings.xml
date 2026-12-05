@@ -330,6 +330,10 @@
     <string name="detail_expand">Expand</string>
     <string name="detail_line">Line</string>
     <string name="detail_line_video_count">%1$d videos</string>
+    <string name="detail_share_links">Cloud drive share links</string>
+    <string name="detail_copy_share_link">Copy share link</string>
+    <string name="toast_share_link_copied">Share link copied</string>
+    <string name="toast_share_link_copy_failed">Could not copy share link</string>
     <string name="detail_episodes">Episodes</string>
     <string name="detail_episodes_of">%1$s Episodes</string>
     <string name="detail_order_asc">Ascending</string>

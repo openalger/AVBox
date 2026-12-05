@@ -32,6 +32,8 @@ import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.LanguageManager
 import com.github.avbox.osc.sourcedata.Thunder
+import com.github.avbox.osc.util.CloudShareLink
+import com.github.avbox.osc.util.CloudShareLinks
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -88,7 +90,11 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private val _pageState = MutableStateFlow<PageState>(PageState.Loading)
     val pageState = _pageState.asStateFlow()
 
-    data class VodUiSnapshot(val rev: Int, val info: VodInfo)
+    data class VodUiSnapshot(
+        val rev: Int,
+        val info: VodInfo,
+        val shareLinks: List<CloudShareLink> = emptyList(),
+    )
 
     private val _vodUi = MutableStateFlow<VodUiSnapshot?>(null)
     val vodUi: StateFlow<VodUiSnapshot?> = _vodUi.asStateFlow()
@@ -351,6 +357,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
 
     private class SwitchSnapshot(
         val vodInfo: VodInfo,
+        val shareLinks: List<CloudShareLink>,
         val vodId: String,
         val sourceKey: String,
         val firstsourceKey: String,
@@ -528,9 +535,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _vodUi.update { it?.copy(info = info, rev = it.rev + 1) }
     }
 
-    private fun publishVodInfo(info: VodInfo?) {
+    private fun publishVodInfo(info: VodInfo?, shareLinks: List<CloudShareLink> = emptyList()) {
         vodInfo = info
-        _vodUi.value = info?.let { VodUiSnapshot(0, it) }
+        _vodUi.value = info?.let { VodUiSnapshot(0, it, shareLinks) }
     }
 
     internal fun onPlayRequested(entry: DetailPlaybackEntry) {
@@ -693,7 +700,6 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                 return
             }
             val detailVideo = videoList[0]
-            detailVideo.id = vodId
             if (detailVideo.name.isNullOrEmpty()) detailVideo.name = vodName
             if (detailVideo.name.isNullOrEmpty()) detailVideo.name = "TVBox"
             if (detailVideo.pic.isNullOrEmpty() && vodPicture.isNotEmpty()) {
@@ -702,17 +708,20 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             val keep = vodInfo?.takeIf { it.sourceKey == detailVideo.sourceKey }
             val keepFlag = keep?.playFlag
             val keepIndex = keep?.playIndex
-            var info = VodInfo.fromVideo(detailVideo)
-            info = info.copy(sourceKey = detailVideo.sourceKey)
             sourceKey = detailVideo.sourceKey ?: sourceKey
 
             val recordKey = sourceKey
             val recordId = vodId
             viewModelScope.launch {
+                val shareLinks = withContext(Dispatchers.Default) {
+                    CloudShareLinks.resolve(detailVideo, recordId)
+                }
                 val record = withContext(Dispatchers.IO) {
                     if (HistoryHelper.isIncognito()) null else AppGraph.historyRepository.getVodInfo(recordKey, recordId)
                 }
                 if (detailToken != detailBuildToken || sourceKey != recordKey || vodId != recordId) return@launch
+                detailVideo.id = recordId
+                var info = VodInfo.fromVideo(detailVideo).copy(sourceKey = detailVideo.sourceKey)
                 info = if (record != null) {
                     info.copy(
                         playIndex = maxOf(record.playIndex, 0),
@@ -740,7 +749,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                 if (!playingList.isNullOrEmpty()) {
                     info = info.copy(playIndex = info.playIndex.coerceIn(0, playingList.size - 1))
                 }
-                publishVodInfo(info)
+                publishVodInfo(info, shareLinks)
                 if (searchTitle.isEmpty() && !info.name.isNullOrEmpty()) {
                     searchTitle = info.name.orEmpty().trim()
                     startSourceSearch()
@@ -885,6 +894,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         if (switchSnapshot == null) {
             switchSnapshot = SwitchSnapshot(
                 info,
+                _vodUi.value?.shareLinks.orEmpty(),
                 vodId,
                 sourceKey,
                 firstsourceKey,
@@ -901,7 +911,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         if (snapshot.vodInfo.seriesMap?.get(snapshot.vodInfo.playFlag).isNullOrEmpty()) return false
         switchSnapshot = null
         nextDetailRequestToken()
-        publishVodInfo(snapshot.vodInfo)
+        publishVodInfo(snapshot.vodInfo, snapshot.shareLinks)
         vodId = snapshot.vodId
         sourceKey = snapshot.sourceKey
         firstsourceKey = snapshot.firstsourceKey

@@ -1,10 +1,13 @@
 package com.github.avbox.osc.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.webkit.WebView
 import android.widget.Toast
@@ -256,6 +259,24 @@ class DetailActivity : BaseActivity(), PageHost {
         }
         container.setData(session)
         container.beginCastWait()
+    }
+
+    fun copyShareLink(url: String) {
+        try {
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            if (clipboard == null) {
+                toast(getString(R.string.toast_share_link_copy_failed))
+                return
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.detail_share_links), url))
+        } catch (error: RuntimeException) {
+            AppLog.e("DetailActivity", "share link copy failed", error)
+            toast(getString(R.string.toast_share_link_copy_failed))
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            toast(getString(R.string.toast_share_link_copied))
+        }
     }
 
     fun musicPlaybackDetected(): Boolean {

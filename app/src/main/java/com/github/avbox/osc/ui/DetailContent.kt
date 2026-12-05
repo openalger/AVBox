@@ -154,6 +154,13 @@ internal fun DetailContent(
             }
         }
 
+        val shareLinks = vodUi?.shareLinks.orEmpty()
+        if (shareLinks.isNotEmpty()) {
+            item(key = "share_links") {
+                DetailShareLinks(shareLinks, onCopy = activity::copyShareLink)
+            }
+        }
+
         item(key = "sources") {
             SourceSection(vm, currentSourceName = displaySourceName)
         }

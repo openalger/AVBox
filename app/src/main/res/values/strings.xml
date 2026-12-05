@@ -330,6 +330,10 @@
     <string name="detail_expand">展开</string>
     <string name="detail_line">线路</string>
     <string name="detail_line_video_count">共 %1$d 个视频</string>
+    <string name="detail_share_links">网盘分享链接</string>
+    <string name="detail_copy_share_link">复制分享链接</string>
+    <string name="toast_share_link_copied">分享链接已复制</string>
+    <string name="toast_share_link_copy_failed">无法复制分享链接</string>
     <string name="detail_episodes">选集</string>
     <string name="detail_episodes_of">%1$s 选集</string>
     <string name="detail_order_asc">正序</string>
